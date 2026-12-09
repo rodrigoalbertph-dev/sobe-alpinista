@@ -3,12 +3,31 @@ import { readFileSync } from 'node:fs';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
 
 const USUARIO = (process.env.TIKTOK_USER || '').replace('@', '').trim(); // seu @, sem senha
-const jogo = readFileSync(new URL('./index.html', import.meta.url));
 const telas = new Set();
+const ultimos = [];
+const contagem = { comentario: 0, curtida: 0, presente: 0 };
 let status = USUARIO ? 'Conectando à live...' : 'Falta configurar TIKTOK_USER';
+let conectado = false;
 
-const enviar = (msg) => telas.forEach((r) => r.write(`data: ${JSON.stringify(msg)}\n\n`));
-const avisar = (t) => { status = t; console.log(t); enviar({ tipo: 'status', texto: t }); };
+// Se o TikTok não informar as moedas, usamos este valor estimado pelo nome do presente.
+const TABELA = { rose: 1, rosa: 1, tiktok: 1, 'heart me': 1, 'finger heart': 5, doughnut: 30, donut: 30, 'hand heart': 100, corgi: 299, lion: 29999, universe: 34999 };
+function moedas(d) {
+  const g = d.giftDetails || {};
+  const v = Number(g.diamondCount ?? g.diamond_count ?? d.diamondCount ?? d.gift?.diamondCount);
+  if (Number.isFinite(v) && v > 0) return { valor: v, fonte: 'tiktok' };
+  const t = TABELA[(g.giftName || '').toLowerCase()];
+  return t ? { valor: t, fonte: 'tabela' } : { valor: 0, fonte: 'desconhecido' };
+}
+
+const enviar = (msg) => {
+  if (msg.tipo !== 'ping') {
+    ultimos.unshift({ hora: new Date().toISOString(), ...msg });
+    ultimos.length = Math.min(ultimos.length, 15);
+    if (contagem[msg.tipo] !== undefined) contagem[msg.tipo]++;
+  }
+  telas.forEach((r) => r.write(`data: ${JSON.stringify(msg)}\n\n`));
+};
+const avisar = (t, ok = false) => { status = t; conectado = ok; console.log(t); enviar({ tipo: 'status', texto: t }); };
 const nome = (d) => d.user?.nickname || d.user?.uniqueId || 'Alguém';
 
 http.createServer((req, res) => {
@@ -19,8 +38,13 @@ http.createServer((req, res) => {
     req.on('close', () => telas.delete(res));
     return;
   }
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end(jogo);
+  if (req.url.startsWith('/status')) {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ usuario: USUARIO, conectado, status, recebido: contagem, ultimos }, null, 2));
+    return;
+  }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+  res.end(readFileSync(new URL('./index.html', import.meta.url)));
 }).listen(process.env.PORT || 3000);
 setInterval(() => enviar({ tipo: 'ping' }), 20000);
 
@@ -34,7 +58,7 @@ if (USUARIO) {
     setTimeout(() => { esperando = false; conectar(); }, 30000);
   };
   const conectar = () => live.connect()
-    .then(() => avisar(`Conectado à live de @${USUARIO}`))
+    .then(() => avisar(`Conectado à live de @${USUARIO}`, true))
     .catch((e) => tentarDepois(`Sem conexão com @${USUARIO}: ${e?.name || ''} ${e?.message || e?.info || ''} ${e?.exception?.message || ''}`.slice(0, 220)));
 
   live.on(WebcastEvent.CHAT, (d) => enviar({ tipo: 'comentario', nome: nome(d), texto: d.comment }));
@@ -42,8 +66,9 @@ if (USUARIO) {
   live.on(WebcastEvent.GIFT, (d) => {
     const g = d.giftDetails || {};
     if (g.giftType === 1 && !d.repeatEnd) return; // espera terminar a sequência
-    console.log('Presente:', g.giftName, g.diamondCount);
-    enviar({ tipo: 'presente', nome: nome(d), presente: g.giftName || '', valor: g.diamondCount || 0, qtd: d.repeatCount || 1 });
+    const { valor, fonte } = moedas(d);
+    console.log('Presente:', g.giftName, 'moedas:', valor, `(${fonte})`, JSON.stringify(g).slice(0, 300));
+    enviar({ tipo: 'presente', nome: nome(d), presente: g.giftName || '', valor, fonte, qtd: d.repeatCount || 1 });
   });
   live.on('disconnected', () => tentarDepois('A live desconectou'));
   live.on('error', (e) => console.log('Erro:', e?.info || e?.message || e));
