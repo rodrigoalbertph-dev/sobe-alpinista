@@ -1,0 +1,1 @@
+{"name":"sobe-alpinista","version":"1.0.0","type":"module","scripts":{"start":"node server.js"},"dependencies":{"tiktok-live-connector":"2.4.4"},"engines":{"node":">=18"}}
