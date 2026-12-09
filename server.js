@@ -34,8 +34,8 @@ if (USUARIO) {
     setTimeout(() => { esperando = false; conectar(); }, 30000);
   };
   const conectar = () => live.connect()
-    .then(() => avisar('Conectado à live!'))
-    .catch((e) => tentarDepois(`Sem conexão (a live está aberta?) ${e.message || ''}`));
+    .then(() => avisar(`Conectado à live de @${USUARIO}`))
+    .catch((e) => tentarDepois(`Sem conexão com @${USUARIO}: ${e?.name || ''} ${e?.message || e?.info || ''} ${e?.exception?.message || ''}`.slice(0, 220)));
 
   live.on(WebcastEvent.CHAT, (d) => enviar({ tipo: 'comentario', nome: nome(d), texto: d.comment }));
   live.on(WebcastEvent.LIKE, (d) => enviar({ tipo: 'curtida', nome: nome(d), qtd: d.likeCount || 1 }));

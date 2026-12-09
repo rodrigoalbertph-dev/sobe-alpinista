@@ -129,7 +129,7 @@ if(location.protocol.startsWith('http')){
  addEventListener('pointerdown',()=>{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()});
  new EventSource('/eventos').onmessage=e=>{
   const m=JSON.parse(e.data),n=m.nome;
-  if(m.tipo==='status')say(m.texto,0,4);
+  if(m.tipo==='status'){let s=document.getElementById('st');if(!s){s=document.createElement('div');s.id='st';s.style.cssText='font-size:11px;text-align:center;color:#a9b8da;overflow-wrap:anywhere;max-height:44px;overflow:hidden';document.querySelector('main').appendChild(s)}s.textContent=m.texto}
   else if(m.tipo==='comentario'){const p=P.find(p=>m.texto.toLowerCase().includes(p.toLowerCase()));if(p){pais[n]=p}act(1,n)}
   else if(m.tipo==='curtida'){for(let i=Math.min(m.qtd,15);i>0;i--)act(0,n)}
   else if(m.tipo==='presente'){const c=m.valor||1;
