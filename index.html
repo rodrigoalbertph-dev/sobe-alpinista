@@ -47,7 +47,7 @@ body.live #stage{border-radius:0;min-height:0}
 </main>
 <script>
 const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d');
-const A=[[.5,'curtiu'],[1,'comentou'],[10,'mandou um coração ❤️'],[30,'mandou uma rosa 🌹'],[80,'mandou um presente TOP 🦁']];
+const A=[[1,'curtiu'],[3,'comentou'],[10,'mandou um coração ❤️'],[30,'mandou uma rosa 🌹'],[80,'mandou um presente TOP 🦁']];
 const N=['Bia','Duda','Léo','Rafa','Nanda','Caio'];
 let rock=0,hits=0,nextRock=15,aves=0,h=0,shown=0,score={},idle=0,aval=0,need=0,next=25,win=0,hold=0,auto=null;
 const P=['Brasil','Portugal','Argentina','Angola'];
@@ -93,7 +93,7 @@ $('auto').onclick=e=>{const b=e.currentTarget;if(auto){clearInterval(auto);auto=
 function step(dt){
  const camp=Math.floor(h/100)*100;if(aves>0)aves-=dt;
  if(win>0){win-=dt;if(win<=0){h=shown=0;score={};pts={};lider='';next=25;rank()}return}
- idle+=dt;if(idle>4&&!aval)h=Math.max(camp,h-dt);
+ idle+=dt;if(idle>10&&!aval)h=Math.max(camp,h-dt*.4);
  if(aval>0){aval-=dt;if(aval<=0){h=camp;next=30;say(`A avalanche levou até o acampamento ${camp} m`,0,3)}}
  else if(h>20&&(next-=dt)<=0){aval=10;need=20;rock=0;say(`AVALANCHE! Faltam ${need} de força`,1,10)}
  if(!aval){if(rock>0){rock-=dt;if(rock<=0){if(hits>=3)say('Desviou da pedra! 💨',0,3);else{h=Math.max(camp,h-20);say('A pedra acertou! −20 m',1,3)}}}
@@ -159,7 +159,7 @@ if(LIVE){
   if(m.tipo==='status'){statusTxt=m.texto;pintaDbg();return}
   if(cont[m.tipo]!==undefined)cont[m.tipo]++;
   log.unshift(new Date().toLocaleTimeString()+' '+JSON.stringify(m).slice(0,150));log.length=Math.min(log.length,8);pintaDbg();
-  if(m.tipo==='comentario'){const p=P.find(p=>m.texto.toLowerCase().includes(p.toLowerCase()));if(p)pais[n]=p;feed(`💬 ${n}: ${String(m.texto).slice(0,60)}`);act(1,n)}
+  if(m.tipo==='comentario'){const tx=String(m.texto||'');const p=P.find(p=>tx.toLowerCase().includes(p.toLowerCase()));if(p)pais[n]=p;feed(`💬 ${n}${tx?': '+tx.slice(0,60):' comentou'}`);act(1,n)}
   else if(m.tipo==='curtida'){for(let i=Math.min(m.qtd,15);i>0;i--)act(0,n)}
   else if(m.tipo==='presente'){const c=m.valor||0;
    const [i,sobe]=c>=10000?[4,500]:c>=1000?[4,200]:c>=100?[4,80]:c>=10?[3,30]:[2,10];

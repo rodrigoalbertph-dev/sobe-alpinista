@@ -62,7 +62,17 @@ if (USUARIO) {
     .then(() => avisar(`Conectado à live de @${USUARIO}`, true))
     .catch((e) => tentarDepois(`Sem conexão com @${USUARIO}: ${e?.name || ''} ${e?.message || e?.info || ''} ${e?.exception?.message || ''}`.slice(0, 220)));
 
-  live.on(WebcastEvent.CHAT, (d) => enviar({ tipo: 'comentario', nome: nome(d), texto: d.comment }));
+  let vistoChat = false;
+  const textoDe = (d) => {
+    const v = d.comment ?? d.content ?? d.text ?? d.message;
+    if (typeof v === 'string') return v;
+    for (const [k, x] of Object.entries(d)) if (typeof x === 'string' && !/id|url|label|type|name/i.test(k)) return x;
+    return '';
+  };
+  live.on(WebcastEvent.CHAT, (d) => {
+    if (!vistoChat) { vistoChat = true; console.log('Comentário bruto:', Object.keys(d).join(','), JSON.stringify(d).slice(0, 300)); }
+    enviar({ tipo: 'comentario', nome: nome(d), texto: textoDe(d) });
+  });
   live.on(WebcastEvent.LIKE, (d) => enviar({ tipo: 'curtida', nome: nome(d), qtd: d.likeCount || 1 }));
   live.on(WebcastEvent.GIFT, (d) => {
     const g = d.giftDetails || {};
