@@ -2,7 +2,8 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
 
-const USUARIO = (process.env.TIKTOK_USER || '').replace('@', '').trim(); // seu @, sem senha
+const USUARIO_FIXO = 'mente_m1lhao'; // @ do TikTok (com o número 1), sem senha. Tem prioridade sobre o Render.
+const USUARIO = (USUARIO_FIXO || process.env.TIKTOK_USER || '').replace('@', '').trim();
 const telas = new Set();
 const ultimos = [];
 const contagem = { comentario: 0, curtida: 0, presente: 0 };
